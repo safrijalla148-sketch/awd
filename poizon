@@ -1,0 +1,641 @@
+---ANTI cheater TEST SCRIPT---
+-- DISCLAIMER: Hanya untuk testing keamanan di Studio!
+-- JANGAN publish game dengan script ini!
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "RemoteFirer"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- ═══════════════════════════════════════════════════
+-- TOGGLE BUTTON (Always Visible)
+-- ═══════════════════════════════════════════════════
+
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "ToggleButton"
+toggleButton.Size = UDim2.new(0, 50, 0, 50)
+toggleButton.Position = UDim2.new(0, 10, 0.5, -25)
+toggleButton.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+toggleButton.BorderSizePixel = 0
+toggleButton.Text = "🔓"
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.Font = Enum.Font.GothamBold
+toggleButton.TextSize = 24
+toggleButton.Active = true
+toggleButton.ZIndex = 10
+toggleButton.Parent = screenGui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 12)
+toggleCorner.Parent = toggleButton
+
+-- Shadow effect untuk toggle button
+local toggleShadow = Instance.new("ImageLabel")
+toggleShadow.Name = "Shadow"
+toggleShadow.BackgroundTransparency = 1
+toggleShadow.Position = UDim2.new(0, -5, 0, -5)
+toggleShadow.Size = UDim2.new(1, 10, 1, 10)
+toggleShadow.ZIndex = 9
+toggleShadow.Image = "rbxasset://textures/ui/GuiImagePlaceholder.png"
+toggleShadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+toggleShadow.ImageTransparency = 0.7
+toggleShadow.Parent = toggleButton
+
+-- Tooltip untuk toggle button
+local tooltip = Instance.new("TextLabel")
+tooltip.Name = "Tooltip"
+tooltip.Size = UDim2.new(0, 120, 0, 30)
+tooltip.Position = UDim2.new(1, 10, 0.5, -15)
+tooltip.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+tooltip.BackgroundTransparency = 0.1
+tooltip.BorderSizePixel = 0
+tooltip.Text = "Click to Open\n(Ctrl+E)"
+tooltip.TextColor3 = Color3.fromRGB(255, 255, 255)
+tooltip.TextSize = 12
+tooltip.Font = Enum.Font.Gotham
+tooltip.Visible = false
+tooltip.ZIndex = 11
+tooltip.Parent = toggleButton
+
+local tooltipCorner = Instance.new("UICorner")
+tooltipCorner.CornerRadius = UDim.new(0, 6)
+tooltipCorner.Parent = tooltip
+
+-- Hover effect untuk toggle button
+toggleButton.MouseEnter:Connect(function()
+	tooltip.Visible = true
+	TweenService:Create(toggleButton, TweenInfo.new(0.2), {
+		Size = UDim2.new(0, 55, 0, 55),
+		BackgroundColor3 = Color3.fromRGB(255, 70, 70)
+	}):Play()
+end)
+
+toggleButton.MouseLeave:Connect(function()
+	tooltip.Visible = false
+	TweenService:Create(toggleButton, TweenInfo.new(0.2), {
+		Size = UDim2.new(0, 50, 0, 50),
+		BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+	}):Play()
+end)
+
+-- ═══════════════════════════════════════════════════
+-- MAIN PANEL
+-- ═══════════════════════════════════════════════════
+
+-- Main Frame (window-like, draggable with Active=true)
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 320, 0, 520)
+mainFrame.Position = UDim2.new(0.5, -160, 0.5, -260)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Visible = false  -- Hidden by default
+mainFrame.ZIndex = 2
+mainFrame.Parent = screenGui
+
+-- Rounded corners for mainFrame
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = mainFrame
+
+-- Title Bar
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Size = UDim2.new(1, 0, 0, 40)
+titleBar.Position = UDim2.new(0, 0, 0, 0)
+titleBar.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+titleBar.BorderSizePixel = 0
+titleBar.ZIndex = 3
+titleBar.Parent = mainFrame
+
+-- Rounded top corners for titleBar
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 12)
+titleCorner.Parent = titleBar
+
+-- Title Text
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "TitleLabel"
+titleLabel.Size = UDim2.new(1, -100, 1, 0)
+titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "🔬 Exploit Tester"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextScaled = true
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.Active = false
+titleLabel.ZIndex = 4
+titleLabel.Parent = titleBar
+
+-- Close Button in title bar
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Size = UDim2.new(0, 30, 0, 30)
+closeButton.Position = UDim2.new(1, -35, 0, 5)
+closeButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeButton.BorderSizePixel = 0
+closeButton.Text = "✕"
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.TextSize = 18
+closeButton.Font = Enum.Font.GothamBold
+closeButton.Active = true
+closeButton.ZIndex = 5
+closeButton.Parent = titleBar
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 6)
+closeCorner.Parent = closeButton
+
+-- Refresh Button in title bar
+local refreshButton = Instance.new("TextButton")
+refreshButton.Name = "RefreshButton"
+refreshButton.Size = UDim2.new(0, 30, 0, 30)
+refreshButton.Position = UDim2.new(1, -70, 0, 5)
+refreshButton.BackgroundColor3 = Color3.fromRGB(70, 70, 75)
+refreshButton.BorderSizePixel = 0
+refreshButton.Text = "⟳"
+refreshButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+refreshButton.TextSize = 18
+refreshButton.Font = Enum.Font.GothamBold
+refreshButton.Active = true
+refreshButton.ZIndex = 5
+refreshButton.Parent = titleBar
+
+local refreshCorner = Instance.new("UICorner")
+refreshCorner.CornerRadius = UDim.new(0, 6)
+refreshCorner.Parent = refreshButton
+
+-- Gradient for titleBar
+local titleGradient = Instance.new("UIGradient")
+titleGradient.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 60, 65)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(45, 45, 50))
+}
+titleGradient.Rotation = 90
+titleGradient.Parent = titleBar
+
+-- ═══════════════════════════════════════════════════
+-- SECTION: PART SPAWNER
+-- ═══════════════════════════════════════════════════
+
+local partSpawnerFrame = Instance.new("Frame")
+partSpawnerFrame.Name = "PartSpawnerFrame"
+partSpawnerFrame.Size = UDim2.new(1, -10, 0, 90)
+partSpawnerFrame.Position = UDim2.new(0, 5, 0, 45)
+partSpawnerFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+partSpawnerFrame.BorderSizePixel = 0
+partSpawnerFrame.ZIndex = 3
+partSpawnerFrame.Parent = mainFrame
+
+local spawnerCorner = Instance.new("UICorner")
+spawnerCorner.CornerRadius = UDim.new(0, 8)
+spawnerCorner.Parent = partSpawnerFrame
+
+-- Label untuk Part Spawner
+local spawnerLabel = Instance.new("TextLabel")
+spawnerLabel.Size = UDim2.new(1, 0, 0, 25)
+spawnerLabel.Position = UDim2.new(0, 0, 0, 5)
+spawnerLabel.BackgroundTransparency = 1
+spawnerLabel.Text = "⚠️ Part Spam Attack"
+spawnerLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+spawnerLabel.TextScaled = true
+spawnerLabel.Font = Enum.Font.GothamBold
+spawnerLabel.ZIndex = 4
+spawnerLabel.Parent = partSpawnerFrame
+
+-- Button Spawn 1000 Parts
+local spawn1000Button = Instance.new("TextButton")
+spawn1000Button.Name = "Spawn1000"
+spawn1000Button.Size = UDim2.new(0.48, 0, 0, 30)
+spawn1000Button.Position = UDim2.new(0.02, 0, 0, 35)
+spawn1000Button.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+spawn1000Button.BorderSizePixel = 0
+spawn1000Button.Text = "Spawn 1,000"
+spawn1000Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+spawn1000Button.TextScaled = true
+spawn1000Button.Font = Enum.Font.GothamBold
+spawn1000Button.ZIndex = 4
+spawn1000Button.Parent = partSpawnerFrame
+
+local spawn1000Corner = Instance.new("UICorner")
+spawn1000Corner.CornerRadius = UDim.new(0, 6)
+spawn1000Corner.Parent = spawn1000Button
+
+-- Button Spawn 10000 Parts
+local spawn10000Button = Instance.new("TextButton")
+spawn10000Button.Name = "Spawn10000"
+spawn10000Button.Size = UDim2.new(0.48, 0, 0, 30)
+spawn10000Button.Position = UDim2.new(0.5, 0, 0, 35)
+spawn10000Button.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+spawn10000Button.BorderSizePixel = 0
+spawn10000Button.Text = "Spawn 10,000"
+spawn10000Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+spawn10000Button.TextScaled = true
+spawn10000Button.Font = Enum.Font.GothamBold
+spawn10000Button.ZIndex = 4
+spawn10000Button.Parent = partSpawnerFrame
+
+local spawn10000Corner = Instance.new("UICorner")
+spawn10000Corner.CornerRadius = UDim.new(0, 6)
+spawn10000Corner.Parent = spawn10000Button
+
+-- Button Clear Parts
+local clearPartsButton = Instance.new("TextButton")
+clearPartsButton.Name = "ClearParts"
+clearPartsButton.Size = UDim2.new(1, -10, 0, 20)
+clearPartsButton.Position = UDim2.new(0.02, 0, 0, 68)
+clearPartsButton.BackgroundColor3 = Color3.fromRGB(50, 150, 50)
+clearPartsButton.BorderSizePixel = 0
+clearPartsButton.Text = "🗑️ Clear Spawned Parts"
+clearPartsButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+clearPartsButton.Font = Enum.Font.Gotham
+clearPartsButton.TextSize = 12
+clearPartsButton.ZIndex = 4
+clearPartsButton.Parent = partSpawnerFrame
+
+local clearCorner = Instance.new("UICorner")
+clearCorner.CornerRadius = UDim.new(0, 4)
+clearCorner.Parent = clearPartsButton
+
+-- ═══════════════════════════════════════════════════
+-- PART SPAWNER LOGIC
+-- ═══════════════════════════════════════════════════
+
+-- Folder untuk track spawned parts
+local spawnedPartsFolder = Instance.new("Folder")
+spawnedPartsFolder.Name = "ExploitTestParts"
+spawnedPartsFolder.Parent = workspace
+
+-- Function untuk spawn parts
+local function spawnParts(count)
+	print("═══════════════════════════════════════")
+	print("🚀 STARTING PART SPAWN ATTACK")
+	print("═══════════════════════════════════════")
+	print("📊 Target: " .. count .. " parts")
+	print("⏰ Start Time: " .. os.date("%X"))
+
+	local startTime = tick()
+	local beforeCount = #workspace:GetDescendants()
+
+	for i = 1, count do
+		local part = Instance.new("Part")
+		part.Name = "SpamPart_" .. i
+		part.Size = Vector3.new(4, 1, 4)
+		part.Position = Vector3.new(
+			math.random(-100, 100),
+			math.random(10, 50),
+			math.random(-100, 100)
+		)
+		part.Anchored = false  -- Tidak di-anchor agar jatuh (lebih bikin lag)
+		part.CanCollide = true
+		part.Material = Enum.Material.Plastic
+		part.BrickColor = BrickColor.Random()
+		part.Transparency = math.random() > 0.5 and 0.5 or 0
+		part.Parent = spawnedPartsFolder
+
+		-- Progress report setiap 100 parts
+		if i % 100 == 0 then
+			print("⏳ Progress: " .. i .. "/" .. count .. " (" .. math.floor(i/count*100) .. "%)")
+			task.wait(0.01)
+		end
+	end
+
+	local elapsed = tick() - startTime
+	local afterCount = #workspace:GetDescendants()
+
+	print("═══════════════════════════════════════")
+	print("✅ SPAWN ATTACK COMPLETED")
+	print("═══════════════════════════════════════")
+	print("📈 Parts spawned: " .. count)
+	print("⏱️ Time taken: " .. string.format("%.2f", elapsed) .. " seconds")
+	print("🚀 Spawn rate: " .. string.format("%.0f", count/elapsed) .. " parts/sec")
+	print("📊 Workspace descendants BEFORE: " .. beforeCount)
+	print("📊 Workspace descendants AFTER: " .. afterCount)
+	print("➕ Objects added: " .. (afterCount - beforeCount))
+	print("═══════════════════════════════════════")
+end
+
+-- Function untuk clear parts
+local function clearSpawnedParts()
+	local count = #spawnedPartsFolder:GetChildren()
+	print("═══════════════════════════════════════")
+	print("🗑️ CLEARING SPAWNED PARTS...")
+	print("═══════════════════════════════════════")
+	print("📊 Parts to clear: " .. count)
+
+	spawnedPartsFolder:ClearAllChildren()
+
+	print("✅ Successfully cleared " .. count .. " parts")
+	print("📊 Current workspace descendants: " .. #workspace:GetDescendants())
+	print("═══════════════════════════════════════")
+end
+
+-- Button connections
+spawn1000Button.MouseButton1Click:Connect(function()
+	spawnParts(1000)
+end)
+
+spawn10000Button.MouseButton1Click:Connect(function()
+	spawnParts(10000)
+end)
+
+clearPartsButton.MouseButton1Click:Connect(function()
+	clearSpawnedParts()
+end)
+
+-- Hover effects untuk spawner buttons
+local function addHoverEffect(button, normalColor, hoverColor)
+	button.MouseEnter:Connect(function()
+		TweenService:Create(button, TweenInfo.new(0.2), {BackgroundColor3 = hoverColor}):Play()
+	end)
+	button.MouseLeave:Connect(function()
+		TweenService:Create(button, TweenInfo.new(0.2), {BackgroundColor3 = normalColor}):Play()
+	end)
+end
+
+addHoverEffect(spawn1000Button, Color3.fromRGB(220, 50, 50), Color3.fromRGB(255, 80, 80))
+addHoverEffect(spawn10000Button, Color3.fromRGB(180, 30, 30), Color3.fromRGB(220, 60, 60))
+addHoverEffect(clearPartsButton, Color3.fromRGB(50, 150, 50), Color3.fromRGB(70, 180, 70))
+
+-- ═══════════════════════════════════════════════════
+-- SECTION: REMOTE EVENT FIRER
+-- ═══════════════════════════════════════════════════
+
+-- ScrollingFrame for content
+local scrollingFrame = Instance.new("ScrollingFrame")
+scrollingFrame.Name = "ScrollingFrame"
+scrollingFrame.Size = UDim2.new(1, -10, 1, -150)
+scrollingFrame.Position = UDim2.new(0, 5, 0, 140)
+scrollingFrame.BackgroundTransparency = 1
+scrollingFrame.BorderSizePixel = 0
+scrollingFrame.ScrollBarThickness = 6
+scrollingFrame.ScrollBarImageColor3 = Color3.fromRGB(100, 100, 105)
+scrollingFrame.Active = false
+scrollingFrame.ZIndex = 3
+scrollingFrame.Parent = mainFrame
+
+-- UIListLayout for buttons
+local listLayout = Instance.new("UIListLayout")
+listLayout.SortOrder = Enum.SortOrder.Name
+listLayout.Padding = UDim.new(0, 5)
+listLayout.Parent = scrollingFrame
+
+-- Table to hold remote buttons for refresh
+local remoteButtons = {}
+
+-- Function to populate buttons
+local function populateRemotes()
+	print("═══════════════════════════════════════")
+	print("🔍 SCANNING FOR REMOTE EVENTS...")
+	print("═══════════════════════════════════════")
+
+	for _, button in ipairs(remoteButtons) do
+		button:Destroy()
+	end
+	remoteButtons = {}
+
+	local remotes = {}
+	for _, obj in ipairs(ReplicatedStorage:GetDescendants()) do
+		if obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction") then
+			table.insert(remotes, obj)
+			print("📡 Found: " .. obj.Name .. " (" .. obj.ClassName .. ") in " .. obj.Parent.Name)
+		end
+	end
+
+	print("✅ Total remotes found: " .. #remotes)
+	print("═══════════════════════════════════════")
+
+	for _, remote in ipairs(remotes) do
+		local button = createButton(remote)
+		table.insert(remoteButtons, button)
+
+		button.MouseButton1Click:Connect(function()
+			local clickTween = TweenService:Create(button, TweenInfo.new(0.1, Enum.EasingStyle.Quad), {Size = UDim2.new(1, 0, 0, 32)})
+			clickTween:Play()
+			clickTween.Completed:Connect(function()
+				TweenService:Create(button, TweenInfo.new(0.1, Enum.EasingStyle.Quad), {Size = UDim2.new(1, 0, 0, 35)}):Play()
+			end)
+
+			fireRemote10000x(remote)
+		end)
+	end
+end
+
+function createButton(remote)
+	local button = Instance.new("TextButton")
+	button.Name = remote.Name .. "_" .. remote:GetFullName()
+	button.Size = UDim2.new(1, 0, 0, 35)
+	button.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+	button.BorderSizePixel = 0
+	button.ZIndex = 4
+	local displayText = remote.Name .. " (" .. remote.ClassName .. ")"
+	if remote.Parent ~= ReplicatedStorage then
+		displayText = displayText .. " [" .. remote.Parent.Name .. "]"
+	end
+	button.Text = displayText
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+	button.TextScaled = true
+	button.Font = Enum.Font.Gotham
+	button.Active = true
+	button.Parent = scrollingFrame
+
+	local buttonCorner = Instance.new("UICorner")
+	buttonCorner.CornerRadius = UDim.new(0, 8)
+	buttonCorner.Parent = button
+
+	local buttonGradient = Instance.new("UIGradient")
+	buttonGradient.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 60, 65)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(50, 50, 55))
+	}
+	buttonGradient.Rotation = 90
+	buttonGradient.Parent = button
+
+	local hoverTweenInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local hoverColor = Color3.fromRGB(70, 70, 75)
+	local normalColor = Color3.fromRGB(50, 50, 55)
+
+	button.MouseEnter:Connect(function()
+		TweenService:Create(button, hoverTweenInfo, {BackgroundColor3 = hoverColor}):Play()
+	end)
+
+	button.MouseLeave:Connect(function()
+		TweenService:Create(button, hoverTweenInfo, {BackgroundColor3 = normalColor}):Play()
+	end)
+
+	return button
+end
+
+function fireRemote10000x(remote)
+	print("═══════════════════════════════════════")
+	print("🔥 STARTING REMOTE SPAM ATTACK")
+	print("═══════════════════════════════════════")
+	print("🎯 Target: " .. remote.Name)
+	print("📡 Type: " .. remote.ClassName)
+	print("📍 Path: " .. remote:GetFullName())
+	print("⏰ Start Time: " .. os.date("%X"))
+
+	local args = {remote.Name, 42, true}
+	local startTime = tick()
+	local successCount = 0
+	local failCount = 0
+
+	for i = 1, 10000 do
+		if remote:IsA("RemoteEvent") then
+			local success = pcall(function()
+				remote:FireServer(unpack(args))
+			end)
+			if success then
+				successCount = successCount + 1
+			else
+				failCount = failCount + 1
+			end
+		elseif remote:IsA("RemoteFunction") then
+			spawn(function()
+				local success = pcall(function()
+					return remote:InvokeServer(unpack(args))
+				end)
+				if success then
+					successCount = successCount + 1
+				else
+					failCount = failCount + 1
+				end
+			end)
+		end
+
+		-- Progress log setiap 1000 calls
+		if i % 1000 == 0 then
+			print("⏳ Progress: " .. i .. "/10,000 (" .. (i/100) .. "%)")
+		end
+	end
+
+	local elapsed = tick() - startTime
+
+	print("═══════════════════════════════════════")
+	print("✅ REMOTE SPAM COMPLETED")
+	print("═══════════════════════════════════════")
+	print("📊 Total calls: 10,000")
+	print("✅ Success: " .. successCount)
+	print("❌ Failed: " .. failCount)
+	print("⏱️ Time taken: " .. string.format("%.2f", elapsed) .. " seconds")
+	print("🚀 Call rate: " .. string.format("%.0f", 10000/elapsed) .. " calls/sec")
+	print("═══════════════════════════════════════")
+end
+
+-- ═══════════════════════════════════════════════════
+-- TOGGLE FUNCTIONALITY
+-- ═══════════════════════════════════════════════════
+
+local isOpen = false
+
+local function togglePanel()
+	isOpen = not isOpen
+
+	if isOpen then
+		-- Open animation
+		mainFrame.Visible = true
+		mainFrame.Size = UDim2.new(0, 0, 0, 0)
+		mainFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+		local openTween = TweenService:Create(mainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.new(0, 320, 0, 520),
+			Position = UDim2.new(0.5, -160, 0.5, -260)
+		})
+		openTween:Play()
+
+		toggleButton.Text = "🔒"
+		toggleButton.BackgroundColor3 = Color3.fromRGB(50, 220, 50)
+		tooltip.Text = "Click to Close\n(Ctrl+E)"
+
+		print("═══════════════════════════════════════")
+		print("🔓 EXPLOIT TESTER PANEL OPENED")
+		print("═══════════════════════════════════════")
+	else
+		-- Close animation
+		local closeTween = TweenService:Create(mainFrame, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+			Size = UDim2.new(0, 0, 0, 0),
+			Position = UDim2.new(0.5, 0, 0.5, 0)
+		})
+		closeTween:Play()
+		closeTween.Completed:Connect(function()
+			mainFrame.Visible = false
+		end)
+
+		toggleButton.Text = "🔓"
+		toggleButton.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+		tooltip.Text = "Click to Open\n(Ctrl+E)"
+
+		print("═══════════════════════════════════════")
+		print("🔒 EXPLOIT TESTER PANEL CLOSED")
+		print("═══════════════════════════════════════")
+	end
+end
+
+-- Toggle button click
+toggleButton.MouseButton1Click:Connect(togglePanel)
+
+-- Close button click
+closeButton.MouseButton1Click:Connect(togglePanel)
+
+-- Keyboard shortcut (Ctrl+E)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+
+	if input.KeyCode == Enum.KeyCode.E and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		togglePanel()
+	end
+end)
+
+-- Close button hover effect
+closeButton.MouseEnter:Connect(function()
+	TweenService:Create(closeButton, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 70, 70)}):Play()
+end)
+closeButton.MouseLeave:Connect(function()
+	TweenService:Create(closeButton, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(200, 50, 50)}):Play()
+end)
+
+-- Refresh button functionality
+local refreshHoverTweenInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+refreshButton.MouseEnter:Connect(function()
+	TweenService:Create(refreshButton, refreshHoverTweenInfo, {BackgroundColor3 = Color3.fromRGB(90, 90, 95)}):Play()
+end)
+refreshButton.MouseLeave:Connect(function()
+	TweenService:Create(refreshButton, refreshHoverTweenInfo, {BackgroundColor3 = Color3.fromRGB(70, 70, 75)}):Play()
+end)
+refreshButton.MouseButton1Click:Connect(function()
+	populateRemotes()
+end)
+
+-- Initial population
+populateRemotes()
+
+-- Update canvas size
+local function updateCanvas()
+	scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, listLayout.AbsoluteContentSize.Y + 10)
+end
+updateCanvas()
+
+listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
+
+-- Initial message
+print("═══════════════════════════════════════")
+print("🔬 EXPLOIT TESTER INITIALIZED")
+print("═══════════════════════════════════════")
+print("🎮 Controls:")
+print("  • Click 🔓 button to open/close")
+print("  • Press Ctrl+E to toggle panel")
+print("  • Drag title bar to move")
+print("═══════════════════════════════════════")
+print("⚠️ WARNING: For testing purposes only!")
+print("═══════════════════════════════════════")
