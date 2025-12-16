@@ -1,0 +1,372 @@
+-- Letakkan script ini di StarterPlayer > StarterPlayerScripts
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local musicSound
+local isPlaying = false
+local isHost = false
+local hostCheckComplete = false
+
+-- Fungsi untuk cek apakah player ini adalah host
+local function checkIfHost()
+	task.wait(1)
+	local musicFolder = workspace:FindFirstChild("GlobalMusicPlayer")
+
+	if not musicFolder then
+		isHost = true
+	else
+		isHost = false
+	end
+
+	hostCheckComplete = true
+end
+
+-- Fungsi untuk membuat GUI
+local function createGUI()
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "MusicPlayerGui"
+	screenGui.ResetOnSpawn = false
+	screenGui.Parent = playerGui
+
+	local toggleButton = Instance.new("TextButton")
+	toggleButton.Name = "ToggleButton"
+	toggleButton.Size = UDim2.new(0, 60, 0, 60)
+	toggleButton.Position = UDim2.new(1, -70, 0, 10)
+	toggleButton.AnchorPoint = Vector2.new(0, 0)
+	toggleButton.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	toggleButton.BorderSizePixel = 0
+	toggleButton.Text = "🎵"
+	toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	toggleButton.TextSize = 28
+	toggleButton.Font = Enum.Font.SourceSansBold
+	toggleButton.ZIndex = 10
+	toggleButton.Parent = screenGui
+
+	local toggleCorner = Instance.new("UICorner")
+	toggleCorner.CornerRadius = UDim.new(0, 10)
+	toggleCorner.Parent = toggleButton
+
+	local mainFrame = Instance.new("Frame")
+	mainFrame.Name = "MainFrame"
+	mainFrame.Size = UDim2.new(0, 350, 0, 290)
+	mainFrame.Position = UDim2.new(1, -360, 0, 70)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+	mainFrame.BorderSizePixel = 0
+	mainFrame.Visible = false
+	mainFrame.Parent = screenGui
+
+	local mainCorner = Instance.new("UICorner")
+	mainCorner.CornerRadius = UDim.new(0, 12)
+	mainCorner.Parent = mainFrame
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -20, 0, 40)
+	title.Position = UDim2.new(0, 10, 0, 10)
+	title.BackgroundTransparency = 1
+	title.Text = "🎵 Music Player"
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.TextSize = 20
+	title.Font = Enum.Font.SourceSansBold
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = mainFrame
+
+	local statusLabel = Instance.new("TextLabel")
+	statusLabel.Name = "StatusLabel"
+	statusLabel.Size = UDim2.new(1, -20, 0, 25)
+	statusLabel.Position = UDim2.new(0, 10, 0, 50)
+	statusLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	statusLabel.BorderSizePixel = 0
+	statusLabel.Text = "⏳ Checking status..."
+	statusLabel.TextColor3 = Color3.fromRGB(255, 200, 100)
+	statusLabel.TextSize = 14
+	statusLabel.Font = Enum.Font.SourceSansBold
+	statusLabel.Parent = mainFrame
+
+	local statusCorner = Instance.new("UICorner")
+	statusCorner.CornerRadius = UDim.new(0, 6)
+	statusCorner.Parent = statusLabel
+
+	local assetLabel = Instance.new("TextLabel")
+	assetLabel.Size = UDim2.new(1, -20, 0, 25)
+	assetLabel.Position = UDim2.new(0, 10, 0, 85)
+	assetLabel.BackgroundTransparency = 1
+	assetLabel.Text = "Asset ID:"
+	assetLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+	assetLabel.TextSize = 16
+	assetLabel.Font = Enum.Font.SourceSans
+	assetLabel.TextXAlignment = Enum.TextXAlignment.Left
+	assetLabel.Parent = mainFrame
+
+	local assetInput = Instance.new("TextBox")
+	assetInput.Name = "AssetInput"
+	assetInput.Size = UDim2.new(1, -20, 0, 35)
+	assetInput.Position = UDim2.new(0, 10, 0, 115)
+	assetInput.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	assetInput.BorderSizePixel = 0
+	assetInput.PlaceholderText = "Masukkan Asset ID..."
+	assetInput.Text = ""
+	assetInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+	assetInput.TextSize = 16
+	assetInput.Font = Enum.Font.SourceSans
+	assetInput.ClearTextOnFocus = false
+	assetInput.Parent = mainFrame
+
+	local inputCorner = Instance.new("UICorner")
+	inputCorner.CornerRadius = UDim.new(0, 8)
+	inputCorner.Parent = assetInput
+
+	local volumeLabel = Instance.new("TextLabel")
+	volumeLabel.Size = UDim2.new(1, -20, 0, 25)
+	volumeLabel.Position = UDim2.new(0, 10, 0, 160)
+	volumeLabel.BackgroundTransparency = 1
+	volumeLabel.Text = "Volume: 50%"
+	volumeLabel.Name = "VolumeLabel"
+	volumeLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+	volumeLabel.TextSize = 16
+	volumeLabel.Font = Enum.Font.SourceSans
+	volumeLabel.TextXAlignment = Enum.TextXAlignment.Left
+	volumeLabel.Parent = mainFrame
+
+	local volumeSlider = Instance.new("Frame")
+	volumeSlider.Name = "VolumeSlider"
+	volumeSlider.Size = UDim2.new(1, -20, 0, 6)
+	volumeSlider.Position = UDim2.new(0, 10, 0, 190)
+	volumeSlider.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	volumeSlider.BorderSizePixel = 0
+	volumeSlider.Parent = mainFrame
+
+	local sliderCorner = Instance.new("UICorner")
+	sliderCorner.CornerRadius = UDim.new(1, 0)
+	sliderCorner.Parent = volumeSlider
+
+	local volumeFill = Instance.new("Frame")
+	volumeFill.Name = "Fill"
+	volumeFill.Size = UDim2.new(0.5, 0, 1, 0)
+	volumeFill.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+	volumeFill.BorderSizePixel = 0
+	volumeFill.Parent = volumeSlider
+
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(1, 0)
+	fillCorner.Parent = volumeFill
+
+	local playButton = Instance.new("TextButton")
+	playButton.Name = "PlayButton"
+	playButton.Size = UDim2.new(0, 100, 0, 40)
+	playButton.Position = UDim2.new(0, 10, 0, 235)
+	playButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+	playButton.BorderSizePixel = 0
+	playButton.Text = "▶ Play"
+	playButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	playButton.TextSize = 18
+	playButton.Font = Enum.Font.SourceSansBold
+	playButton.Parent = mainFrame
+
+	local playCorner = Instance.new("UICorner")
+	playCorner.CornerRadius = UDim.new(0, 8)
+	playCorner.Parent = playButton
+
+	local stopButton = Instance.new("TextButton")
+	stopButton.Name = "StopButton"
+	stopButton.Size = UDim2.new(0, 100, 0, 40)
+	stopButton.Position = UDim2.new(0, 120, 0, 235)
+	stopButton.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+	stopButton.BorderSizePixel = 0
+	stopButton.Text = "⏹ Stop"
+	stopButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	stopButton.TextSize = 18
+	stopButton.Font = Enum.Font.SourceSansBold
+	stopButton.Parent = mainFrame
+
+	local stopCorner = Instance.new("UICorner")
+	stopCorner.CornerRadius = UDim.new(0, 8)
+	stopCorner.Parent = stopButton
+
+	local loadButton = Instance.new("TextButton")
+	loadButton.Name = "LoadButton"
+	loadButton.Size = UDim2.new(0, 100, 0, 40)
+	loadButton.Position = UDim2.new(0, 230, 0, 235)
+	loadButton.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+	loadButton.BorderSizePixel = 0
+	loadButton.Text = "📁 Load"
+	loadButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	loadButton.TextSize = 18
+	loadButton.Font = Enum.Font.SourceSansBold
+	loadButton.Parent = mainFrame
+
+	local loadCorner = Instance.new("UICorner")
+	loadCorner.CornerRadius = UDim.new(0, 8)
+	loadCorner.Parent = loadButton
+
+	return screenGui, toggleButton, mainFrame, assetInput, playButton, stopButton, loadButton, volumeSlider, volumeFill, volumeLabel, statusLabel
+end
+
+local function createMusicInWorkspace()
+	if not isHost then
+		return nil
+	end
+
+	local musicFolder = Instance.new("Folder")
+	musicFolder.Name = "GlobalMusicPlayer"
+	musicFolder.Parent = workspace
+
+	local soundPart = Instance.new("Part")
+	soundPart.Name = "SoundSource"
+	soundPart.Anchored = true
+	soundPart.CanCollide = false
+	soundPart.Transparency = 1
+	soundPart.Size = Vector3.new(1, 1, 1)
+	soundPart.Position = Vector3.new(0, 50, 0)
+	soundPart.Parent = musicFolder
+
+	musicSound = Instance.new("Sound")
+	musicSound.Name = "BackgroundMusic"
+	musicSound.Volume = 0.5
+	musicSound.Looped = true
+	musicSound.Parent = soundPart
+
+	return musicSound
+end
+
+local function getMusicReference()
+	local musicFolder = workspace:WaitForChild("GlobalMusicPlayer", 10)
+	if musicFolder then
+		local soundPart = musicFolder:WaitForChild("SoundSource", 5)
+		if soundPart then
+			musicSound = soundPart:WaitForChild("BackgroundMusic", 5)
+			return musicSound
+		end
+	end
+	return nil
+end
+
+local gui, toggleBtn, mainFrame, assetInput, playBtn, stopBtn, loadBtn, volumeSlider, volumeFill, volumeLabel, statusLabel = createGUI()
+
+checkIfHost()
+
+repeat task.wait() until hostCheckComplete
+
+if isHost then
+	createMusicInWorkspace()
+	statusLabel.Text = "🎤 HOST - Kamu kontrol musik!"
+	statusLabel.BackgroundColor3 = Color3.fromRGB(0, 150, 50)
+	statusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+else
+	getMusicReference()
+	statusLabel.Text = "👥 LISTENER - Hanya bisa dengar"
+	statusLabel.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+	statusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+	assetInput.TextEditable = false
+	assetInput.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	loadBtn.BackgroundColor3 = Color3.fromRGB(30, 100, 30)
+	playBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 150)
+	stopBtn.BackgroundColor3 = Color3.fromRGB(150, 40, 40)
+end
+
+local function togglePanel()
+	mainFrame.Visible = not mainFrame.Visible
+
+	if mainFrame.Visible then
+		mainFrame.Position = UDim2.new(1, 0, 0, 70)
+		local tween = TweenService:Create(mainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+			Position = UDim2.new(1, -360, 0, 70)
+		})
+		tween:Play()
+	end
+end
+
+toggleBtn.MouseButton1Click:Connect(togglePanel)
+
+loadBtn.MouseButton1Click:Connect(function()
+	if not isHost then
+		return
+	end
+
+	local assetId = assetInput.Text
+
+	if assetId and assetId ~= "" then
+		assetId = string.gsub(assetId, "%D", "")
+
+		if assetId ~= "" and musicSound then
+			musicSound.SoundId = "rbxassetid://" .. assetId
+
+			loadBtn.BackgroundColor3 = Color3.fromRGB(30, 150, 30)
+			task.wait(0.2)
+			loadBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+		end
+	end
+end)
+
+playBtn.MouseButton1Click:Connect(function()
+	if not isHost or not musicSound or musicSound.SoundId == "" then
+		return
+	end
+
+	if isPlaying then
+		musicSound:Pause()
+		isPlaying = false
+		playBtn.Text = "▶ Play"
+	else
+		musicSound:Play()
+		isPlaying = true
+		playBtn.Text = "⏸ Pause"
+	end
+end)
+
+stopBtn.MouseButton1Click:Connect(function()
+	if not isHost or not musicSound then
+		return
+	end
+
+	musicSound:Stop()
+	isPlaying = false
+	playBtn.Text = "▶ Play"
+end)
+
+local dragging = false
+
+volumeSlider.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+	end
+end)
+
+volumeSlider.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
+	end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		if not musicSound then return end
+
+		local mousePos = input.Position.X
+		local sliderPos = volumeSlider.AbsolutePosition.X
+		local sliderSize = volumeSlider.AbsoluteSize.X
+
+		local volume = math.clamp((mousePos - sliderPos) / sliderSize, 0, 1)
+
+		volumeFill.Size = UDim2.new(volume, 0, 1, 0)
+		musicSound.Volume = volume
+		volumeLabel.Text = "Volume: " .. math.floor(volume * 100) .. "%"
+	end
+end)
+
+if not isHost then
+	task.spawn(function()
+		while task.wait(2) do
+			local musicFolder = workspace:FindFirstChild("GlobalMusicPlayer")
+			if not musicFolder then
+				statusLabel.Text = "⚠️ HOST LEFT - Musik hilang"
+				statusLabel.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+				break
+			end
+		end
+	end)
+end
