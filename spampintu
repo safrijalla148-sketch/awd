@@ -1,0 +1,549 @@
+-- ============================================
+-- CLICKDETECTOR SPAM TESTER - ADVANCED
+-- Test semua pintu dalam map sekaligus
+-- Letakkan di StarterPlayer > StarterPlayerScripts
+-- ============================================
+-- PERINGATAN: Script ini untuk TESTING saja!
+-- Gunakan di Studio atau private server Anda sendiri
+-- ============================================
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Konfigurasi Test
+local SPAM_DELAY = 0 -- Delay antar click (0 = spam maksimal)
+local SPAM_TARGET = nil -- Target ClickDetector
+local ALL_CLICK_DETECTORS = {} -- List semua ClickDetector
+local isSpamming = false
+local isSpammingAll = false
+
+-- Statistik
+local clickCount = 0
+local startTime = 0
+
+-- Scan semua ClickDetector di map
+local function scanAllClickDetectors()
+	ALL_CLICK_DETECTORS = {}
+
+	for _, obj in pairs(workspace:GetDescendants()) do
+		if obj:IsA("ClickDetector") then
+			table.insert(ALL_CLICK_DETECTORS, obj)
+		end
+	end
+
+	return #ALL_CLICK_DETECTORS
+end
+
+-- Fungsi untuk membuat GUI
+local function createGUI()
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "SpamTesterGui"
+	screenGui.ResetOnSpawn = false
+	screenGui.Parent = playerGui
+
+	-- Toggle Button (seperti music player)
+	local toggleButton = Instance.new("TextButton")
+	toggleButton.Name = "ToggleButton"
+	toggleButton.Size = UDim2.new(0, 60, 0, 60)
+	toggleButton.Position = UDim2.new(1, -70, 0, 80) -- Di bawah music player
+	toggleButton.AnchorPoint = Vector2.new(0, 0)
+	toggleButton.BackgroundColor3 = Color3.fromRGB(40, 0, 0)
+	toggleButton.BorderSizePixel = 0
+	toggleButton.Text = "🔧"
+	toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	toggleButton.TextSize = 28
+	toggleButton.Font = Enum.Font.SourceSansBold
+	toggleButton.ZIndex = 10
+	toggleButton.Parent = screenGui
+
+	local toggleCorner = Instance.new("UICorner")
+	toggleCorner.CornerRadius = UDim.new(0, 10)
+	toggleCorner.Parent = toggleButton
+
+	local mainFrame = Instance.new("Frame")
+	mainFrame.Name = "MainFrame"
+	mainFrame.Size = UDim2.new(0, 420, 0, 580)
+	mainFrame.Position = UDim2.new(1, -430, 0, 150)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+	mainFrame.BorderSizePixel = 0
+	mainFrame.Visible = false
+	mainFrame.Parent = screenGui
+
+	local mainCorner = Instance.new("UICorner")
+	mainCorner.CornerRadius = UDim.new(0, 12)
+	mainCorner.Parent = mainFrame
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -20, 0, 50)
+	title.Position = UDim2.new(0, 10, 0, 10)
+	title.BackgroundTransparency = 1
+	title.Text = "🔧 Door Spam Tester"
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.TextSize = 22
+	title.Font = Enum.Font.SourceSansBold
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = mainFrame
+
+	local warningLabel = Instance.new("TextLabel")
+	warningLabel.Size = UDim2.new(1, -20, 0, 40)
+	warningLabel.Position = UDim2.new(0, 10, 0, 65)
+	warningLabel.BackgroundColor3 = Color3.fromRGB(60, 0, 0)
+	warningLabel.BorderSizePixel = 0
+	warningLabel.Text = "⚠️ TESTING TOOL - STUDIO/PRIVATE SERVER ONLY"
+	warningLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+	warningLabel.TextSize = 12
+	warningLabel.Font = Enum.Font.SourceSansBold
+	warningLabel.Parent = mainFrame
+
+	local warningCorner = Instance.new("UICorner")
+	warningCorner.CornerRadius = UDim.new(0, 6)
+	warningCorner.Parent = warningLabel
+
+	local instructionLabel = Instance.new("TextLabel")
+	instructionLabel.Size = UDim2.new(1, -20, 0, 70)
+	instructionLabel.Position = UDim2.new(0, 10, 0, 115)
+	instructionLabel.BackgroundTransparency = 1
+	instructionLabel.Text = "SINGLE DOOR TEST:\n1. Click 'Select Target' → Click pintu\n2. Tekan 'Start Spam Single'\n\nALL DOORS TEST:\n1. Click 'Scan Doors' → 'Spam All Doors'"
+	instructionLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+	instructionLabel.TextSize = 13
+	instructionLabel.Font = Enum.Font.SourceSans
+	instructionLabel.TextXAlignment = Enum.TextXAlignment.Left
+	instructionLabel.TextYAlignment = Enum.TextYAlignment.Top
+	instructionLabel.TextWrapped = true
+	instructionLabel.Parent = mainFrame
+
+	local statusLabel = Instance.new("TextLabel")
+	statusLabel.Name = "StatusLabel"
+	statusLabel.Size = UDim2.new(1, -20, 0, 30)
+	statusLabel.Position = UDim2.new(0, 10, 0, 195)
+	statusLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	statusLabel.BorderSizePixel = 0
+	statusLabel.Text = "Status: Waiting for target..."
+	statusLabel.TextColor3 = Color3.fromRGB(255, 200, 100)
+	statusLabel.TextSize = 14
+	statusLabel.Font = Enum.Font.SourceSansBold
+	statusLabel.Parent = mainFrame
+
+	local statusCorner = Instance.new("UICorner")
+	statusCorner.CornerRadius = UDim.new(0, 6)
+	statusCorner.Parent = statusLabel
+
+	local targetLabel = Instance.new("TextLabel")
+	targetLabel.Name = "TargetLabel"
+	targetLabel.Size = UDim2.new(1, -20, 0, 30)
+	targetLabel.Position = UDim2.new(0, 10, 0, 235)
+	targetLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	targetLabel.BorderSizePixel = 0
+	targetLabel.Text = "Single Target: None"
+	targetLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+	targetLabel.TextSize = 14
+	targetLabel.Font = Enum.Font.SourceSans
+	targetLabel.Parent = mainFrame
+
+	local targetCorner = Instance.new("UICorner")
+	targetCorner.CornerRadius = UDim.new(0, 6)
+	targetCorner.Parent = targetLabel
+
+	local doorsLabel = Instance.new("TextLabel")
+	doorsLabel.Name = "DoorsLabel"
+	doorsLabel.Size = UDim2.new(1, -20, 0, 30)
+	doorsLabel.Position = UDim2.new(0, 10, 0, 275)
+	doorsLabel.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	doorsLabel.BorderSizePixel = 0
+	doorsLabel.Text = "Total Doors Found: 0"
+	doorsLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+	doorsLabel.TextSize = 14
+	doorsLabel.Font = Enum.Font.SourceSans
+	doorsLabel.Parent = mainFrame
+
+	local doorsCorner = Instance.new("UICorner")
+	doorsCorner.CornerRadius = UDim.new(0, 6)
+	doorsCorner.Parent = doorsLabel
+
+	local statsLabel = Instance.new("TextLabel")
+	statsLabel.Name = "StatsLabel"
+	statsLabel.Size = UDim2.new(1, -20, 0, 50)
+	statsLabel.Position = UDim2.new(0, 10, 0, 315)
+	statsLabel.BackgroundColor3 = Color3.fromRGB(0, 60, 100)
+	statsLabel.BorderSizePixel = 0
+	statsLabel.Text = "Clicks: 0\nClicks/sec: 0"
+	statsLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	statsLabel.TextSize = 16
+	statsLabel.Font = Enum.Font.SourceSansBold
+	statsLabel.TextYAlignment = Enum.TextYAlignment.Top
+	statsLabel.Parent = mainFrame
+
+	local statsCorner = Instance.new("UICorner")
+	statsCorner.CornerRadius = UDim.new(0, 6)
+	statsCorner.Parent = statsLabel
+
+	-- Section: Single Door Test
+	local singleLabel = Instance.new("TextLabel")
+	singleLabel.Size = UDim2.new(1, -20, 0, 25)
+	singleLabel.Position = UDim2.new(0, 10, 0, 375)
+	singleLabel.BackgroundTransparency = 1
+	singleLabel.Text = "━━━ SINGLE DOOR TEST ━━━"
+	singleLabel.TextColor3 = Color3.fromRGB(100, 200, 255)
+	singleLabel.TextSize = 14
+	singleLabel.Font = Enum.Font.SourceSansBold
+	singleLabel.Parent = mainFrame
+
+	local selectButton = Instance.new("TextButton")
+	selectButton.Name = "SelectButton"
+	selectButton.Size = UDim2.new(0, 190, 0, 40)
+	selectButton.Position = UDim2.new(0, 10, 0, 405)
+	selectButton.BackgroundColor3 = Color3.fromRGB(0, 120, 200)
+	selectButton.BorderSizePixel = 0
+	selectButton.Text = "🎯 Select Target"
+	selectButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	selectButton.TextSize = 16
+	selectButton.Font = Enum.Font.SourceSansBold
+	selectButton.Parent = mainFrame
+
+	local selectCorner = Instance.new("UICorner")
+	selectCorner.CornerRadius = UDim.new(0, 8)
+	selectCorner.Parent = selectButton
+
+	local spamButton = Instance.new("TextButton")
+	spamButton.Name = "SpamButton"
+	spamButton.Size = UDim2.new(0, 190, 0, 40)
+	spamButton.Position = UDim2.new(0, 210, 0, 405)
+	spamButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	spamButton.BorderSizePixel = 0
+	spamButton.Text = "🚀 Spam Single"
+	spamButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	spamButton.TextSize = 16
+	spamButton.Font = Enum.Font.SourceSansBold
+	spamButton.Parent = mainFrame
+
+	local spamCorner = Instance.new("UICorner")
+	spamCorner.CornerRadius = UDim.new(0, 8)
+	spamCorner.Parent = spamButton
+
+	-- Section: All Doors Test
+	local allLabel = Instance.new("TextLabel")
+	allLabel.Size = UDim2.new(1, -20, 0, 25)
+	allLabel.Position = UDim2.new(0, 10, 0, 455)
+	allLabel.BackgroundTransparency = 1
+	allLabel.Text = "━━━ ALL DOORS TEST ━━━"
+	allLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+	allLabel.TextSize = 14
+	allLabel.Font = Enum.Font.SourceSansBold
+	allLabel.Parent = mainFrame
+
+	local scanButton = Instance.new("TextButton")
+	scanButton.Name = "ScanButton"
+	scanButton.Size = UDim2.new(0, 190, 0, 40)
+	scanButton.Position = UDim2.new(0, 10, 0, 485)
+	scanButton.BackgroundColor3 = Color3.fromRGB(100, 100, 200)
+	scanButton.BorderSizePixel = 0
+	scanButton.Text = "🔍 Scan Doors"
+	scanButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	scanButton.TextSize = 16
+	scanButton.Font = Enum.Font.SourceSansBold
+	scanButton.Parent = mainFrame
+
+	local scanCorner = Instance.new("UICorner")
+	scanCorner.CornerRadius = UDim.new(0, 8)
+	scanCorner.Parent = scanButton
+
+	local spamAllButton = Instance.new("TextButton")
+	spamAllButton.Name = "SpamAllButton"
+	spamAllButton.Size = UDim2.new(0, 190, 0, 40)
+	spamAllButton.Position = UDim2.new(0, 210, 0, 485)
+	spamAllButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+	spamAllButton.BorderSizePixel = 0
+	spamAllButton.Text = "💥 Spam ALL"
+	spamAllButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	spamAllButton.TextSize = 16
+	spamAllButton.Font = Enum.Font.SourceSansBold
+	spamAllButton.Parent = mainFrame
+
+	local spamAllCorner = Instance.new("UICorner")
+	spamAllCorner.CornerRadius = UDim.new(0, 8)
+	spamAllCorner.Parent = spamAllButton
+
+	local resetButton = Instance.new("TextButton")
+	resetButton.Name = "ResetButton"
+	resetButton.Size = UDim2.new(0, 190, 0, 35)
+	resetButton.Position = UDim2.new(0, 10, 0, 535)
+	resetButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+	resetButton.BorderSizePixel = 0
+	resetButton.Text = "🔄 Reset Stats"
+	resetButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	resetButton.TextSize = 14
+	resetButton.Font = Enum.Font.SourceSansBold
+	resetButton.Parent = mainFrame
+
+	local resetCorner = Instance.new("UICorner")
+	resetCorner.CornerRadius = UDim.new(0, 8)
+	resetCorner.Parent = resetButton
+
+	local stopAllButton = Instance.new("TextButton")
+	stopAllButton.Name = "StopAllButton"
+	stopAllButton.Size = UDim2.new(0, 190, 0, 35)
+	stopAllButton.Position = UDim2.new(0, 210, 0, 535)
+	stopAllButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	stopAllButton.BorderSizePixel = 0
+	stopAllButton.Text = "⏹ Stop All"
+	stopAllButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	stopAllButton.TextSize = 14
+	stopAllButton.Font = Enum.Font.SourceSansBold
+	stopAllButton.Parent = mainFrame
+
+	local stopAllCorner = Instance.new("UICorner")
+	stopAllCorner.CornerRadius = UDim.new(0, 8)
+	stopAllCorner.Parent = stopAllButton
+
+	return screenGui, toggleButton, mainFrame, statusLabel, targetLabel, doorsLabel, statsLabel, selectButton, spamButton, scanButton, spamAllButton, resetButton, stopAllButton
+end
+
+-- Fungsi untuk mencari ClickDetector
+local function findClickDetector(object)
+	if object:IsA("ClickDetector") then
+		return object
+	end
+
+	for _, child in pairs(object:GetChildren()) do
+		if child:IsA("ClickDetector") then
+			return child
+		end
+	end
+
+	return nil
+end
+
+-- Fungsi untuk simulate click
+local function simulateClick(clickDetector)
+	if not clickDetector or not clickDetector:IsA("ClickDetector") then
+		return false
+	end
+
+	pcall(function()
+		for _, connection in pairs(getconnections(clickDetector.MouseClick)) do
+			connection:Fire(player)
+		end
+	end)
+
+	clickCount = clickCount + 1
+	return true
+end
+
+-- Buat GUI
+local gui, toggleBtn, mainFrame, statusLabel, targetLabel, doorsLabel, statsLabel, selectButton, spamButton, scanButton, spamAllButton, resetButton, stopAllButton = createGUI()
+
+-- Toggle panel function
+local function togglePanel()
+	mainFrame.Visible = not mainFrame.Visible
+
+	if mainFrame.Visible then
+		mainFrame.Position = UDim2.new(1, 0, 0, 150)
+		local tween = TweenService:Create(mainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+			Position = UDim2.new(1, -430, 0, 150)
+		})
+		tween:Play()
+	end
+end
+
+toggleBtn.MouseButton1Click:Connect(togglePanel)
+
+-- Mode selection
+local isSelectingTarget = false
+
+selectButton.MouseButton1Click:Connect(function()
+	isSelectingTarget = true
+	statusLabel.Text = "Status: Click pada pintu untuk select..."
+	statusLabel.BackgroundColor3 = Color3.fromRGB(100, 100, 0)
+	selectButton.Text = "⏳ Waiting..."
+end)
+
+-- Mouse click detection untuk select target
+local mouse = player:GetMouse()
+
+mouse.Button1Down:Connect(function()
+	if not isSelectingTarget then return end
+
+	local target = mouse.Target
+	if not target then return end
+
+	local clickDetector = findClickDetector(target)
+
+	if clickDetector then
+		SPAM_TARGET = clickDetector
+		isSelectingTarget = false
+
+		targetLabel.Text = "Single Target: " .. target.Name
+		targetLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+
+		statusLabel.Text = "Status: Target selected! Ready to spam"
+		statusLabel.BackgroundColor3 = Color3.fromRGB(0, 100, 0)
+
+		selectButton.Text = "🎯 Select Target"
+		selectButton.BackgroundColor3 = Color3.fromRGB(0, 120, 200)
+	else
+		statusLabel.Text = "Status: No ClickDetector found! Try again"
+		statusLabel.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+		isSelectingTarget = false
+		selectButton.Text = "🎯 Select Target"
+	end
+end)
+
+-- Scan doors button
+scanButton.MouseButton1Click:Connect(function()
+	local count = scanAllClickDetectors()
+	doorsLabel.Text = "Total Doors Found: " .. count
+	doorsLabel.TextColor3 = Color3.fromRGB(100, 255, 100)
+
+	statusLabel.Text = "Status: Found " .. count .. " doors in map"
+	statusLabel.BackgroundColor3 = Color3.fromRGB(0, 100, 150)
+end)
+
+-- Spam single door
+local spamCoroutine
+
+local function startSpam()
+	if not SPAM_TARGET then
+		statusLabel.Text = "Status: Select a target first!"
+		statusLabel.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+		return
+	end
+
+	if isSpamming then
+		isSpamming = false
+		spamButton.Text = "🚀 Spam Single"
+		spamButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		statusLabel.Text = "Status: Single spam stopped"
+		statusLabel.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+		return
+	end
+
+	isSpamming = true
+	clickCount = 0
+	startTime = tick()
+
+	spamButton.Text = "⏹ Stop Single"
+	spamButton.BackgroundColor3 = Color3.fromRGB(255, 100, 0)
+	statusLabel.Text = "Status: 🔥 SPAMMING SINGLE DOOR!"
+	statusLabel.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+
+	spamCoroutine = coroutine.create(function()
+		while isSpamming do
+			simulateClick(SPAM_TARGET)
+
+			local elapsed = tick() - startTime
+			local cps = elapsed > 0 and math.floor(clickCount / elapsed) or 0
+			statsLabel.Text = string.format("Clicks: %d\nClicks/sec: %d", clickCount, cps)
+
+			if SPAM_DELAY > 0 then
+				task.wait(SPAM_DELAY)
+			else
+				task.wait()
+			end
+		end
+	end)
+
+	coroutine.resume(spamCoroutine)
+end
+
+spamButton.MouseButton1Click:Connect(startSpam)
+
+-- Spam ALL doors
+local spamAllCoroutine
+
+local function startSpamAll()
+	if #ALL_CLICK_DETECTORS == 0 then
+		statusLabel.Text = "Status: Scan doors first!"
+		statusLabel.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+		return
+	end
+
+	if isSpammingAll then
+		isSpammingAll = false
+		spamAllButton.Text = "💥 Spam ALL"
+		spamAllButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+		statusLabel.Text = "Status: ALL spam stopped"
+		statusLabel.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+		return
+	end
+
+	isSpammingAll = true
+	clickCount = 0
+	startTime = tick()
+
+	spamAllButton.Text = "⏹ Stop ALL"
+	spamAllButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+	statusLabel.Text = "Status: 💥 SPAMMING ALL DOORS!"
+	statusLabel.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+
+	spamAllCoroutine = coroutine.create(function()
+		while isSpammingAll do
+			-- Click ALL doors
+			for _, cd in pairs(ALL_CLICK_DETECTORS) do
+				if not isSpammingAll then break end
+				simulateClick(cd)
+			end
+
+			local elapsed = tick() - startTime
+			local cps = elapsed > 0 and math.floor(clickCount / elapsed) or 0
+			statsLabel.Text = string.format("Clicks: %d\nClicks/sec: %d\nDoors: %d", clickCount, cps, #ALL_CLICK_DETECTORS)
+
+			if SPAM_DELAY > 0 then
+				task.wait(SPAM_DELAY)
+			else
+				task.wait()
+			end
+		end
+	end)
+
+	coroutine.resume(spamAllCoroutine)
+end
+
+spamAllButton.MouseButton1Click:Connect(startSpamAll)
+
+-- Stop all button
+stopAllButton.MouseButton1Click:Connect(function()
+	isSpamming = false
+	isSpammingAll = false
+
+	spamButton.Text = "🚀 Spam Single"
+	spamButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+
+	spamAllButton.Text = "💥 Spam ALL"
+	spamAllButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+
+	statusLabel.Text = "Status: All operations stopped"
+	statusLabel.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+end)
+
+-- Reset button
+resetButton.MouseButton1Click:Connect(function()
+	clickCount = 0
+	startTime = tick()
+	statsLabel.Text = "Clicks: 0\nClicks/sec: 0"
+end)
+
+-- Hotkeys
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+
+	-- CTRL+T untuk toggle spam single
+	if input.KeyCode == Enum.KeyCode.T and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		startSpam()
+	end
+
+	-- CTRL+Y untuk toggle spam all
+	if input.KeyCode == Enum.KeyCode.Y and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		startSpamAll()
+	end
+
+	-- CTRL+S untuk stop all
+	if input.KeyCode == Enum.KeyCode.S and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		isSpamming = false
+		isSpammingAll = false
+	end
+end)
+
